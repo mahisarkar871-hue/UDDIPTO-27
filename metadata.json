@@ -1,0 +1,6 @@
+{
+  "name": "UDDIPTO 27 – Hoodie Order Management System",
+  "description": "Shared hoodie ordering and order management platform for Rangpur Government College HSC 27 students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

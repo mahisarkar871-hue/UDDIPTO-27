@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "publicOrders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hoodieType", "order": "ASCENDING" },
+        { "fieldPath": "serialNumber", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "publicOrders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hoodieType", "order": "ASCENDING" },
+        { "fieldPath": "orderDate", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "publicOrders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "paymentStatus", "order": "ASCENDING" },
+        { "fieldPath": "orderDate", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

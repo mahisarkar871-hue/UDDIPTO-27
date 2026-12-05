@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner' &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == 'mahisarkar871@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['owner', 'admin']
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidPublicOrder(orderId, data) {
+      return data.keys().hasAll([
+        'orderId',
+        'serialNumber',
+        'studentName',
+        'collegeRoll',
+        'group',
+        'hoodieType',
+        'size',
+        'quantity',
+        'unitPrice',
+        'totalPrice',
+        'paymentStatus',
+        'maskedMobileNumber',
+        'orderDate',
+        'updatedAt',
+        'createdBy'
+      ]) &&
+      data.keys().hasOnly([
+        'orderId',
+        'serialNumber',
+        'studentName',
+        'collegeRoll',
+        'group',
+        'hoodieType',
+        'size',
+        'quantity',
+        'unitPrice',
+        'totalPrice',
+        'paymentStatus',
+        'maskedMobileNumber',
+        'orderDate',
+        'updatedAt',
+        'createdBy'
+      ]) &&
+      data.orderId == orderId &&
+      data.serialNumber is int && data.serialNumber >= 1 &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+      data.collegeRoll is string && data.collegeRoll.size() >= 1 && data.collegeRoll.size() <= 40 &&
+      data.group is string && data.group.size() <= 40 &&
+      data.hoodieType in ['NON_ZIPPER', 'ZIPPER'] &&
+      data.size in ['M', 'L', 'XL', 'XXL'] &&
+      data.quantity is int && data.quantity >= 1 && data.quantity <= 50 &&
+      (
+        (data.hoodieType == 'NON_ZIPPER' && data.unitPrice == 670) ||
+        (data.hoodieType == 'ZIPPER' && data.unitPrice == 720)
+      ) &&
+      data.totalPrice is int && data.totalPrice == data.quantity * data.unitPrice &&
+      data.paymentStatus in ['PAID', 'PENDING'] &&
+      data.maskedMobileNumber is string && data.maskedMobileNumber.size() >= 4 && data.maskedMobileNumber.size() <= 24 &&
+      data.orderDate is timestamp &&
+      data.updatedAt is timestamp &&
+      data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidPrivateOrder(orderId, data) {
+      return data.keys().hasAll(['orderId', 'mobileNumber', 'updatedAt']) &&
+      data.keys().hasOnly(['orderId', 'mobileNumber', 'updatedAt']) &&
+      data.orderId == orderId &&
+      data.mobileNumber is string &&
+      data.mobileNumber.size() >= 6 &&
+      data.mobileNumber.size() <= 20 &&
+      data.mobileNumber.matches('^[0-9+\\-\\s]{6,20}$') &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(logId, data) {
+      return data.keys().hasAll(['logId', 'adminUid', 'adminEmail', 'action', 'orderId', 'summary', 'timestamp']) &&
+      data.keys().hasOnly(['logId', 'adminUid', 'adminEmail', 'action', 'orderId', 'summary', 'timestamp']) &&
+      data.logId == logId &&
+      data.adminUid == request.auth.uid &&
+      data.adminEmail is string && data.adminEmail.size() >= 5 && data.adminEmail.size() <= 160 &&
+      data.action in ['CREATE_ORDER', 'UPDATE_ORDER', 'UPDATE_PAYMENT', 'DELETE_ORDER'] &&
+      data.orderId is string && data.orderId.size() <= 128 &&
+      data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+      data.timestamp == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // Connection Probe Collection (Startup Health Check)
+    // ---------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Public Orders (Readable by Guests & Admins; No PII)
+    // ---------------------------------------------------------
+    match /publicOrders/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidPublicOrder(orderId, incoming()) &&
+        incoming().orderDate == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().createdBy == request.auth.uid &&
+        existsAfter(/databases/$(database)/documents/privateOrders/$(orderId));
+
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidPublicOrder(orderId, incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().serialNumber == existing().serialNumber &&
+        incoming().orderDate == existing().orderDate &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'studentName',
+            'collegeRoll',
+            'group',
+            'hoodieType',
+            'size',
+            'quantity',
+            'unitPrice',
+            'totalPrice',
+            'paymentStatus',
+            'maskedMobileNumber',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() &&
+        isValidId(orderId) &&
+        !existsAfter(/databases/$(database)/documents/privateOrders/$(orderId));
+    }
+
+    // ---------------------------------------------------------
+    // Private Orders (Mobile Numbers - Authorized Admins Only)
+    // ---------------------------------------------------------
+    match /privateOrders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidPrivateOrder(orderId, incoming()) &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/publicOrders/$(orderId));
+
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidPrivateOrder(orderId, incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['mobileNumber', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+        isValidId(orderId) &&
+        !existsAfter(/databases/$(database)/documents/publicOrders/$(orderId));
+    }
+
+    // ---------------------------------------------------------
+    // Authorized Admins (Strictly Console-Managed on Spark Plan)
+    // Never allow client-side creation or modification.
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if (isOwner() || (isVerifiedUser() && adminUid == request.auth.uid)) && isValidId(adminUid);
+      allow list: if isOwner();
+      allow create, update, delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Atomic Sequential Order Counter (Admins Only)
+    // ---------------------------------------------------------
+    match /counters/{counterId} {
+      allow get: if isAdmin() && counterId == 'hoodieOrders';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        counterId == 'hoodieOrders' &&
+        incoming().keys().hasAll(['currentSerial', 'updatedAt']) &&
+        incoming().keys().hasOnly(['currentSerial', 'updatedAt']) &&
+        incoming().currentSerial == 1 &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        counterId == 'hoodieOrders' &&
+        incoming().keys().hasAll(['currentSerial', 'updatedAt']) &&
+        incoming().keys().hasOnly(['currentSerial', 'updatedAt']) &&
+        incoming().currentSerial is int &&
+        incoming().currentSerial == existing().currentSerial + 1 &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Admin Activity Log (Immutable Audit Trail)
+    // ---------------------------------------------------------
+    match /activityLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidActivityLog(logId, incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}
