@@ -1,6 +1,7 @@
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSiteMedia } from '../context/SiteMediaContext';
 import type { AppRoute } from '../types/order';
 import { BrandCrest } from './BrandCrest';
 
@@ -20,6 +21,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
 
 export function TopBar({ currentRoute, onNavigate }: TopBarProps) {
   const { isAdmin, isOwner, exitToGateway } = useAuth();
+  const { openMediaEditor } = useSiteMedia();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -27,8 +29,19 @@ export function TopBar({ currentRoute, onNavigate }: TopBarProps) {
       <div className="flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-16">
         {/* Zone 1: Context / Brand */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="lg:hidden">
+          <div className="lg:hidden flex items-center gap-1.5">
             <BrandCrest size="sm" />
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => openMediaEditor('brandLogo')}
+                title="Edit Logo"
+                aria-label="Edit top-left logo"
+                className="rounded-lg border border-[#C9A45C]/30 bg-[#101D39]/70 p-1 text-[#C9A45C] hover:border-[#C9A45C]"
+              >
+                <Pencil className="h-3 w-3" />
+              </button>
+            )}
           </div>
           <span className="font-serif text-base sm:text-lg font-semibold text-[#F4E8D0] whitespace-nowrap truncate">
             {ROUTE_TITLES[currentRoute]}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Shirt } from 'lucide-react';
 
 interface ProductImageProps {
@@ -9,6 +9,10 @@ interface ProductImageProps {
 
 export function ProductImage({ src, alt, className = '' }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return (

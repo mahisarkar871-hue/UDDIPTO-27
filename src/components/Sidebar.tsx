@@ -3,11 +3,13 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Pencil,
   ShieldCheck,
   Shirt,
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSiteMedia } from '../context/SiteMediaContext';
 import type { AppRoute } from '../types/order';
 import { BrandCrest } from './BrandCrest';
 
@@ -18,6 +20,7 @@ interface SidebarProps {
 
 export function Sidebar({ currentRoute, onNavigate }: SidebarProps) {
   const { isAdmin, isOwner, adminProfile, exitToGateway } = useAuth();
+  const { openMediaEditor } = useSiteMedia();
 
   const navItems: { id: AppRoute; label: string; icon: typeof LayoutDashboard; visible: boolean }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, visible: true },
@@ -32,16 +35,29 @@ export function Sidebar({ currentRoute, onNavigate }: SidebarProps) {
     <>
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-[#C9A45C]/15 bg-[#0B0D12] min-h-screen sticky top-0 h-screen">
-        <div className="px-5 py-6 border-b border-[#C9A45C]/15 flex items-center gap-3">
-          <BrandCrest size="md" />
-          <div className="min-w-0">
-            <div className="font-serif text-lg font-bold tracking-tight text-[#F4E8D0] truncate">
-              UDDIPTO 27
-            </div>
-            <div className="text-[11px] text-[#A0A0A0] truncate">
-              Rangpur Govt. College
+        <div className="px-5 py-6 border-b border-[#C9A45C]/15 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandCrest size="md" />
+            <div className="min-w-0">
+              <div className="font-serif text-lg font-bold tracking-tight text-[#F4E8D0] truncate">
+                UDDIPTO 27
+              </div>
+              <div className="text-[11px] text-[#A0A0A0] truncate">
+                Rangpur Govt. College
+              </div>
             </div>
           </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openMediaEditor('brandLogo')}
+              title="Edit Top-Left Logo"
+              aria-label="Edit top-left logo"
+              className="shrink-0 rounded-lg border border-[#C9A45C]/30 bg-[#101D39]/70 p-1.5 text-[#C9A45C] hover:border-[#C9A45C] hover:bg-[#101D39] transition-colors cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
         <nav aria-label="Primary navigation" className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">

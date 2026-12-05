@@ -9,7 +9,22 @@ export type ActivityAction =
   | 'CREATE_ORDER'
   | 'UPDATE_ORDER'
   | 'UPDATE_PAYMENT'
-  | 'DELETE_ORDER';
+  | 'DELETE_ORDER'
+  | 'UPDATE_MEDIA';
+
+export type SiteAssetId =
+  | 'brandLogo'
+  | 'nonZipperFront'
+  | 'nonZipperBack'
+  | 'zipperFront'
+  | 'zipperBack';
+
+export interface SiteAssetRecord {
+  assetId: SiteAssetId;
+  imageUrl: string;
+  updatedAt: Timestamp | Date;
+  updatedBy: string;
+}
 
 export interface PublicOrder {
   orderId: string;

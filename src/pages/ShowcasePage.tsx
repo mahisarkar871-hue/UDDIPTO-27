@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Pencil, Plus } from 'lucide-react';
 import { ProductImage } from '../components/ProductImage';
 import { HOODIE_MEDIA } from '../constants/products';
+import { useSiteMedia } from '../context/SiteMediaContext';
 import type { AppRoute, DashboardStats, HoodieType } from '../types/order';
 import { formatCurrency } from '../utils/pricing';
 
@@ -18,6 +19,7 @@ export function ShowcasePage({
   onNavigate,
   onQuickAddOrder,
 }: ShowcasePageProps) {
+  const { media, openMediaEditor } = useSiteMedia();
   const [nonZipperSide, setNonZipperSide] = useState<'front' | 'back'>('front');
   const [zipperSide, setZipperSide] = useState<'front' | 'back'>('front');
 
@@ -68,26 +70,50 @@ export function ShowcasePage({
 
           {/* Front & Back Hero Dual Preview */}
           <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-[#C9A45C]/25 bg-[#08090C] overflow-hidden">
+            <div className="relative rounded-2xl border border-[#C9A45C]/25 bg-[#08090C] overflow-hidden">
               <div className="aspect-[3/4]">
                 <ProductImage
-                  src={HOODIE_MEDIA.zipper.front}
+                  src={media.zipperFront}
                   alt="UDDIPTO 27 Hoodie Front Design"
                   className="w-full h-full object-cover"
                 />
               </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openMediaEditor('zipperFront')}
+                  title="Edit Zipper Front Photo"
+                  aria-label="Edit Zipper Front Photo"
+                  className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg border border-[#C9A45C]/50 bg-[#08090C]/85 px-2.5 py-1 text-[11px] font-medium text-[#C9A45C] backdrop-blur-sm hover:bg-[#101D39] transition-colors cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit
+                </button>
+              )}
               <div className="px-3 py-2 text-[11px] font-medium text-[#C9A45C] border-t border-[#C9A45C]/15 text-center">
                 Front Crest View
               </div>
             </div>
-            <div className="rounded-2xl border border-[#C9A45C]/25 bg-[#08090C] overflow-hidden">
+            <div className="relative rounded-2xl border border-[#C9A45C]/25 bg-[#08090C] overflow-hidden">
               <div className="aspect-[3/4]">
                 <ProductImage
-                  src={HOODIE_MEDIA.nonZipper.back}
+                  src={media.nonZipperBack}
                   alt="UDDIPTO 27 Hoodie Back Design"
                   className="w-full h-full object-cover"
                 />
               </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openMediaEditor('nonZipperBack')}
+                  title="Edit Non-Zipper Back Photo"
+                  aria-label="Edit Non-Zipper Back Photo"
+                  className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg border border-[#C9A45C]/50 bg-[#08090C]/85 px-2.5 py-1 text-[11px] font-medium text-[#C9A45C] backdrop-blur-sm hover:bg-[#101D39] transition-colors cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit
+                </button>
+              )}
               <div className="px-3 py-2 text-[11px] font-medium text-[#C9A45C] border-t border-[#C9A45C]/15 text-center">
                 Back Insignia View
               </div>
@@ -116,12 +142,24 @@ export function ShowcasePage({
               <ProductImage
                 src={
                   nonZipperSide === 'front'
-                    ? HOODIE_MEDIA.nonZipper.front
-                    : HOODIE_MEDIA.nonZipper.back
+                    ? media.nonZipperFront
+                    : media.nonZipperBack
                 }
                 alt={`NON-ZIPPER HOODIE (${nonZipperSide} view)`}
                 className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
               />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openMediaEditor(nonZipperSide === 'front' ? 'nonZipperFront' : 'nonZipperBack')
+                  }
+                  className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C9A45C]/50 bg-[#08090C]/85 px-3 py-1.5 text-[11px] font-semibold text-[#C9A45C] backdrop-blur-sm hover:bg-[#101D39] transition-colors cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit {nonZipperSide === 'front' ? 'Front' : 'Back'} Photo
+                </button>
+              )}
               <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg border border-[#C9A45C]/40 bg-[#08090C]/85 p-1 backdrop-blur-sm">
                 {(['front', 'back'] as const).map((side) => (
                   <button
@@ -191,12 +229,24 @@ export function ShowcasePage({
               <ProductImage
                 src={
                   zipperSide === 'front'
-                    ? HOODIE_MEDIA.zipper.front
-                    : HOODIE_MEDIA.zipper.back
+                    ? media.zipperFront
+                    : media.zipperBack
                 }
                 alt={`ZIPPER HOODIE (${zipperSide} view)`}
                 className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
               />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openMediaEditor(zipperSide === 'front' ? 'zipperFront' : 'zipperBack')
+                  }
+                  className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-[#C9A45C]/50 bg-[#08090C]/85 px-3 py-1.5 text-[11px] font-semibold text-[#C9A45C] backdrop-blur-sm hover:bg-[#101D39] transition-colors cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit {zipperSide === 'front' ? 'Front' : 'Back'} Photo
+                </button>
+              )}
               <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg border border-[#C9A45C]/40 bg-[#08090C]/85 p-1 backdrop-blur-sm">
                 {(['front', 'back'] as const).map((side) => (
                   <button

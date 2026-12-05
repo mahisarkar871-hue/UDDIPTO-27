@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { useSiteMedia } from '../context/SiteMediaContext';
+
 export function BrandCrest({
   variant = 'dark',
   size = 'md',
@@ -5,6 +8,13 @@ export function BrandCrest({
   variant?: 'dark' | 'light';
   size?: 'sm' | 'md' | 'lg';
 }) {
+  const { media } = useSiteMedia();
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [media.brandLogo]);
+
   const dimensions =
     size === 'sm' ? 'h-9 w-9 text-sm' : size === 'lg' ? 'h-16 w-16 text-2xl' : 'h-11 w-11 text-base';
 
@@ -15,10 +25,20 @@ export function BrandCrest({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center rounded-xl border ${dimensions} ${frameStyle} shadow-sm shrink-0 select-none`}
+      className={`relative inline-flex items-center justify-center overflow-hidden rounded-xl border ${dimensions} ${frameStyle} shadow-sm shrink-0 select-none`}
       aria-hidden="true"
     >
-      <span className="font-serif font-bold tracking-tight leading-none">27</span>
+      {!imgFailed && media.brandLogo ? (
+        <img
+          src={media.brandLogo}
+          alt="UDDIPTO 27 Logo"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="font-serif font-bold tracking-tight leading-none">27</span>
+      )}
     </div>
   );
 }

@@ -190,8 +190,7 @@
             "UPDATE_ORDER",
             "UPDATE_PAYMENT",
             "DELETE_ORDER",
-            "ADD_ADMIN",
-            "REMOVE_ADMIN"
+            "UPDATE_MEDIA"
           ]
         },
         "orderId": {
@@ -209,6 +208,32 @@
         }
       },
       "required": ["logId", "adminUid", "adminEmail", "action", "orderId", "summary", "timestamp"]
+    },
+    "SiteAsset": {
+      "title": "SiteAsset",
+      "description": "Admin-editable brand logo and hoodie showcase product media stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "enum": ["brandLogo", "nonZipperFront", "nonZipperBack", "zipperFront", "zipperBack"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 450000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["assetId", "imageUrl", "updatedAt", "updatedBy"]
     }
   },
   "firestore": {
@@ -231,6 +256,10 @@
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Immutable Admin audit log readable only by authorized Admins."
+    },
+    "/siteAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/SiteAsset" },
+      "description": "Publicly readable, Admin-editable brand logo and hoodie product images."
     }
   }
 }

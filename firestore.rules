@@ -121,10 +121,23 @@ service cloud.firestore {
       data.logId == logId &&
       data.adminUid == request.auth.uid &&
       data.adminEmail is string && data.adminEmail.size() >= 5 && data.adminEmail.size() <= 160 &&
-      data.action in ['CREATE_ORDER', 'UPDATE_ORDER', 'UPDATE_PAYMENT', 'DELETE_ORDER'] &&
+      data.action in ['CREATE_ORDER', 'UPDATE_ORDER', 'UPDATE_PAYMENT', 'DELETE_ORDER', 'UPDATE_MEDIA'] &&
       data.orderId is string && data.orderId.size() <= 128 &&
       data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
       data.timestamp == request.time;
+    }
+
+    function isValidSiteAsset(assetId, data) {
+      return assetId in ['brandLogo', 'nonZipperFront', 'nonZipperBack', 'zipperFront', 'zipperBack'] &&
+      data.keys().hasAll(['assetId', 'imageUrl', 'updatedAt', 'updatedBy']) &&
+      data.keys().hasOnly(['assetId', 'imageUrl', 'updatedAt', 'updatedBy']) &&
+      data.assetId == assetId &&
+      data.imageUrl is string &&
+      data.imageUrl.size() >= 5 &&
+      data.imageUrl.size() <= 450000 &&
+      data.imageUrl.matches('^(https://|/|data:image/(jpeg|jpg|png|webp|gif);base64,).+') &&
+      data.updatedAt == request.time &&
+      data.updatedBy == request.auth.uid;
     }
 
     // ---------------------------------------------------------
@@ -252,6 +265,20 @@ service cloud.firestore {
         isValidActivityLog(logId, incoming());
 
       allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Brand Logo & Hoodie Product Media (Public Read, Admin Write)
+    // ---------------------------------------------------------
+    match /siteAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if true;
+
+      allow create, update: if isAdmin() &&
+        isValidId(assetId) &&
+        isValidSiteAsset(assetId, incoming());
+
+      allow delete: if isAdmin() && isValidId(assetId);
     }
   }
 }

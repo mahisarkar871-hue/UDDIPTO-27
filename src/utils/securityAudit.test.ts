@@ -56,6 +56,8 @@ describe('UDDIPTO 27 Spark Plan Configuration & Security Verification', () => {
     expect(rules).toContain('data.totalPrice == data.quantity * data.unitPrice');
     expect(rules).toContain('request.auth.token.email_verified == true');
     expect(rules).toContain('mahisarkar871@gmail.com');
+    expect(rules).toContain('match /siteAssets/{assetId}');
+    expect(rules).toContain('isValidSiteAsset(assetId, incoming())');
   });
 
   it('includes built production frontend bundle and hoodie assets in dist/', () => {

@@ -3,6 +3,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OrderModal } from './components/OrderModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SiteMediaProvider } from './context/SiteMediaContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { useOrders } from './hooks/useOrders';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
@@ -261,7 +262,9 @@ export default function App() {
     <ErrorBoundary>
       <ToastProvider>
         <AuthProvider>
-          <AppShell />
+          <SiteMediaProvider>
+            <AppShell />
+          </SiteMediaProvider>
         </AuthProvider>
       </ToastProvider>
     </ErrorBoundary>

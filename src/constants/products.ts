@@ -1,3 +1,5 @@
+export const DEFAULT_BRAND_LOGO = '/assets/aistudio/Picsart_26-11-13_15-44-35-411_b16e800d.jpg';
+
 export const HOODIE_MEDIA = {
   nonZipper: {
     name: 'NON-ZIPPER HOODIE',
